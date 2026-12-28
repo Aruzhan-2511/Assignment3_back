@@ -1,15 +1,23 @@
 const profileModel = require("../models/profileModel");
 
-function getAllProfiles(req, res){
-    const profiles = profileModel.getAllProfiles();
+async function getAllProfiles(req, res){
+    const title = req.query.title;
+    const profiles = await profileModel.getAllProfiles(title);
     res.status(200).json(profiles);
 }
 
-function getProfileById(req, res, next) {
+async function getProfileById(req, res, next){
     const id = Number(req.params.id);
-    const profile = profileModel.getProfileById(id);
 
-    if (!profile) {
+    if(!Number.isInteger(id) || id <= 0){
+        const error = new Error("Invalid profile ID");
+        error.status = 400;
+        return next(error);
+    }
+
+    const profile = await profileModel.getProfileById(id);
+
+    if(!profile){
         const error = new Error("Profile not found");
         error.status = 404;
         return next(error);
@@ -18,16 +26,23 @@ function getProfileById(req, res, next) {
     res.status(200).json(profile);
 }
 
-function createProfile(req,res){
-    const newProfile = profileModel.createProfile(req.body);
+async function createProfile(req, res){
+    const newProfile = await profileModel.createProfile(req.body);
     res.status(201).json(newProfile);
 }
 
-function updateProfile(req, res, next) {
+async function updateProfile(req, res, next){
     const id = Number(req.params.id);
-    const updatedProfile = profileModel.updateProfile(id, req.body);
 
-    if (!updatedProfile) {
+    if(!Number.isInteger(id) || id <= 0){
+        const error = new Error("Invalid profile ID");
+        error.status = 400;
+        return next(error);
+    }
+
+    const updatedProfile = await profileModel.updateProfile(id, req.body);
+
+    if(!updatedProfile){
         const error = new Error("Profile not found");
         error.status = 404;
         return next(error);
@@ -36,19 +51,24 @@ function updateProfile(req, res, next) {
     res.status(200).json(updatedProfile);
 }
 
-function deleteProfile(req,res,next){
+async function deleteProfile(req, res, next){
     const id = Number(req.params.id);
-    const deletedProfile = profileModel.deleteProfile(id);
+
+    if(!Number.isInteger(id) || id <= 0){
+        const error = new Error("Invalid profile ID");
+        error.status = 400;
+        return next(error);
+    }
+
+    const deletedProfile = await profileModel.deleteProfile(id);
 
     if(!deletedProfile){
         const error = new Error("Profile not found");
         error.status = 404;
         return next(error);
     }
-    res.status(200).json({
-        message: "Profile deleted successfully",
-        profile: deletedProfile
-    });
+
+    res.status(204).end();
 }
 
 module.exports = {

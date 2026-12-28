@@ -1,55 +1,54 @@
-let profiles = [
-    {
-        id: 1,
-        name: "Aruzhan",
-        email: "aruzhan@example.com",
-        professionalTitle: "SE",
-        biography: "Student interested in backend development"
+const pool = require("../config/db");
+
+async function getAllProfiles(title){
+    if(title){
+        const result = await pool.query(
+            "SELECT * FROM profiles WHERE professional_title ILIKE $1",
+            [`%${title}%`]
+        );
+        return result.rows;
     }
-];
 
-let nextId = 2;
-function getAllProfiles(){
-    return profiles;
+    const result = await pool.query("SELECT * FROM profiles");
+    return result.rows;
 }
 
-function getProfileById(id){
-    return profiles.find(profile => profile.id === id);
+async function getProfileById(id){
+    const result = await pool.query(
+        "SELECT * FROM profiles WHERE id = $1",
+        [id]
+    );
+    return result.rows[0];
 }
 
-function createProfile(data){
-    const newProfile = {
-        id: nextId++,
-        name: data.name,
-        email: data.email,
-        professionalTitle: data.professionalTitle,
-        biography: data.biography
-    };
-    profiles.push(newProfile);
-    return newProfile;
+async function createProfile(data){
+    const result = await pool.query(
+        `INSERT INTO profiles (name, email, professional_title, bio)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [data.name, data.email, data.professional_title, data.bio]
+    );
+    return result.rows[0];
 }
 
-function updateProfile(id, data){
-    const profile = getProfileById(id);
-
-    if(!profile){
-        return null;
-    }
-    profile.name = data.name;
-    profile.email = data.email;
-    profile.professionalTitle = data.professionalTitle;
-    profile.biography = data.biography;
-
-    return profile;
+async function updateProfile(id, data){
+    const result = await pool.query(
+        `UPDATE profiles
+         SET name = $1, email = $2,
+             professional_title = $3, bio = $4
+         WHERE id = $5
+         RETURNING *`,
+        [data.name, data.email, data.professional_title, data.bio, id]
+    );
+    return result.rows[0] || null;
 }
 
-function deleteProfile(id){
-    const index = profiles.findIndex(profile => profile.id === id);
-
-    if(index === -1){
-        return null;
-    }
-    return profiles.splice(index, 1)[0];
+async function deleteProfile(id){
+    const result = await pool.query(
+        "DELETE FROM profiles WHERE id = $1 RETURNING *",
+        [id]
+    );
+    return result.rows[0] || null;
 }
 module.exports = {
     getAllProfiles,
